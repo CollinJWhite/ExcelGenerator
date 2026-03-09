@@ -1,0 +1,11 @@
+[
+  {"Equipment":"PumpA","Date":"2026-03-01","Temperature":75,"Pressure":120,"FlowRate":45.2},
+  {"Equipment":"PumpB","Date":"2026-03-01","Temperature":82,"Pressure":115,"FlowRate":47.8},
+  {"Equipment":"PumpC","Date":"2026-03-01","Temperature":79,"Pressure":123,"FlowRate":46.1},
+  {"Equipment":"PumpA","Date":"2026-03-02","Temperature":77,"Pressure":118,"FlowRate":44.9},
+  {"Equipment":"PumpB","Date":"2026-03-02","Temperature":84,"Pressure":117,"FlowRate":48.0},
+  {"Equipment":"PumpC","Date":"2026-03-02","Temperature":80,"Pressure":125,"FlowRate":46.5},
+  {"Equipment":"PumpA","Date":"2026-03-03","Temperature":76,"Pressure":119,"FlowRate":45.0},
+  {"Equipment":"PumpB","Date":"2026-03-03","Temperature":83,"Pressure":116,"FlowRate":47.2},
+  {"Equipment":"PumpC","Date":"2026-03-03","Temperature":81,"Pressure":124,"FlowRate":46.9}
+]
