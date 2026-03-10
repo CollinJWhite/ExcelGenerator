@@ -3,7 +3,7 @@ import csv
 import logging
 import sys
 from openpyxl import Workbook
-import xml.etree.ElementTree as ET
+from openpyxl.utils.dataframe import dataframe_to_rows
 import pandas as pd
 logging.basicConfig(filename='myProgramLog.txt', filemode='w', level=logging.DEBUG, format=' %(asctime)s - %(levelname)s- %(message)s')
 
@@ -36,11 +36,24 @@ def getDataFrame(directory, extension):
         return pd.read_csv(directory)
     elif extension == '.txt':
         return pd.read_csv(directory)
-    elif extension == '.xlsx':
-        return pd.read_excel(directory)
+    elif extension == '.json':
+        return pd.read_json(directory)
     
 def populateData(ws, df):
-    fort = 'w'
+    logging.info('Populating workbook with data...')
+    for row in dataframe_to_rows(df, index=False, header=True):
+        ws.append(row)
+
+def summarizeData(ws, df, columnsToSummarize):
+    logging.info(f'Summarizing data into worksheet {ws.title}')
+    rowIndex = 1
+    for header in columnsToSummarize:
+        #populate header for sumamry
+        ws.cell(row=rowIndex, column = 1, value = header)
+        #calculate corresponding average
+        ws.cell(row=rowIndex, column = 2, value = df[header].mean())
+        rowIndex = rowIndex + 1
+
 
 #--------------------------------Start of main program----------------------------------
 #take data from the file and use pandas to summarize
@@ -50,21 +63,36 @@ logging.info('Start of Program')
 directory = get_input_file()
 extension = os.path.splitext(directory)[1].lower()
 
-
-
 #get data into a dataframe based on extension type
 df = getDataFrame(directory, extension)
 logging.info('Dataframe created successfully.')
 logging.debug(f'Dataframe created: {df}')
 
-TXTName = input('Please enter the name of the Excel workbook to be generated: ')
-
-tree = ET.parse(directory)
+XLSXName = input('Please enter the name of the Excel workbook to be generated: ')
 
 #create workbook to store information
 wb = Workbook()
+logging.info('Workbook created')
 
+#craete and populate data to table in first worksheet
 ws = wb.active
 ws.title = 'Data Table'
-
+logging.info(f'Worksheet {ws.title} created and set to active.')
 populateData(ws, df)
+
+#ask user which columns they want to summarize and put in a new worksheet
+columnsToSummarize = input('Please enter the column names you want to summarize, separated by commas (type in -1 to opt out): ').split(',')
+#remove whitespace from user input
+for column in columnsToSummarize:
+    column = column.strip()
+if(columnsToSummarize[0] != '-1'):
+    summaryWs = wb.create_sheet('Data Summary')
+    logging.debug(f'Worksheet created: {summaryWs.title}')
+    summaryData = df[columnsToSummarize]
+    logging.debug(f'Subset of parent dataframe created from user input\nInput: {columnsToSummarize}\nSub dataframe: {summaryData}')
+    summarizeData(summaryWs, summaryData, columnsToSummarize)
+else:
+    logging.info(f'Summary skipped due to user input {columnsToSummarize}')
+
+logging.info(f'Saving workbook as {XLSXName}.xlsx')
+wb.save(f'{XLSXName}.xlsx')
