@@ -3,6 +3,7 @@ import csv
 import logging
 import sys
 from openpyxl import Workbook
+from openpyxl.chart import LineChart, BarChart, ScatterChart, Reference
 from openpyxl.utils.dataframe import dataframe_to_rows
 import pandas as pd
 logging.basicConfig(filename='myProgramLog.txt', filemode='w', level=logging.DEBUG, format=' %(asctime)s - %(levelname)s- %(message)s')
@@ -54,6 +55,45 @@ def summarizeData(ws, df, columnsToSummarize):
         ws.cell(row=rowIndex, column = 2, value = df[header].mean())
         rowIndex = rowIndex + 1
 
+def createGraph(df, ws, xAxis, yAxis):
+    logging.info('Creating graph...')
+    #code to create graph using matplotlib or openpyxl
+    xAxisData = df[xAxis]
+    yAxisData = df[yAxis]
+
+    graphType = input('What type of graph would you like to create? (line, bar, scatter): ').lower().strip()
+    logging.info(f'User chose to create a {graphType} graph.')
+
+    for xData, yData in zip(xAxisData, yAxisData):
+        logging.debug(f'xData: {xData}, yData: {yData}')
+        ws.append([xData, yData])
+
+    data = Reference(ws, min_col=2, min_row=1, max_row=len(xAxisData)+1)
+    cats = Reference(ws, min_col=1, min_row=1, max_row=len(xAxisData)+1)
+
+
+    match graphType:
+        case 'line':
+            #code for line graph
+            chart = LineChart()
+        case 'bar':
+            #code for bar graph
+            chart = BarChart()
+        case 'scatter':
+            #code for scatter plot
+            chart = ScatterChart()
+        case _:
+            logging.warning(f'User input for graph type was not recognized: {graphType}. Defaulting to line graph.')
+            #code for line graph again
+            chart = LineChart()
+
+    #set title, add data and categories to graph
+    chart.title = f'{xAxis} vs {yAxis}'
+    chart.add_data(data, titles_from_data=False)
+    chart.set_categories(cats)
+
+    #add graph to worksheet
+    ws.add_chart(chart, "E5")
 
 #--------------------------------Start of main program----------------------------------
 #take data from the file and use pandas to summarize
@@ -80,6 +120,11 @@ ws.title = 'Data Table'
 logging.info(f'Worksheet {ws.title} created and set to active.')
 populateData(ws, df)
 
+#print out column names to user so they know what they can summarize
+print('The following columns are available to summarize:')
+for col in df.columns:
+    print(f'{col}, ')
+print('')
 #ask user which columns they want to summarize and put in a new worksheet
 columnsToSummarize = input('Please enter the column names you want to summarize, separated by commas (type in -1 to opt out): ').split(',')
 #remove whitespace from user input
@@ -93,6 +138,15 @@ if(columnsToSummarize[0] != '-1'):
     summarizeData(summaryWs, summaryData, columnsToSummarize)
 else:
     logging.info(f'Summary skipped due to user input {columnsToSummarize}')
+
+toGraph = input('Would you like to graph any of the data? (y/n): ')
+if toGraph.lower().strip() == 'y':
+    logging.info('User chose to graph data.')
+    xAxis = input('Please enter the column name to be used for the x-axis: ').strip()
+    yAxis = input('Please enter the column name to be used for the y-axis: ').strip()
+    graphWs = wb.create_sheet('Graph')
+    logging.info(f'Worksheet created: {graphWs.title}, xAxis will be {xAxis} and yAxis will be {yAxis}')
+    createGraph(df, graphWs, xAxis, yAxis)
 
 logging.info(f'Saving workbook as {XLSXName}.xlsx')
 wb.save(f'{XLSXName}.xlsx')
